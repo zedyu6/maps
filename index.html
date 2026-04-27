@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>青甘大环线·西宁→敦煌 5 日自驾交互地图（问界M7增程版）</title>
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#222}
+  #app{display:flex;height:100vh;overflow:hidden}
+  #sidebar{width:380px;background:#fafafa;border-right:1px solid #e5e5e5;overflow-y:auto;padding:0}
+  #map{flex:1;position:relative}
+  .header{padding:18px 20px;background:linear-gradient(135deg,#1d4ed8,#0ea5e9);color:#fff}
+  .header h1{font-size:17px;margin-bottom:4px}
+  .header p{font-size:12px;opacity:.92}
+  .legend{padding:10px 20px;background:#fff;border-bottom:1px solid #eee;display:flex;flex-wrap:wrap;gap:6px;font-size:11px}
+  .legend span{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;background:#f3f4f6;border-radius:4px}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:50%}
+  .day{border-bottom:1px solid #ececec}
+  .day-header{padding:13px 18px;cursor:pointer;display:flex;align-items:center;gap:10px;background:#fff;transition:background .2s}
+  .day-header:hover{background:#f5f9ff}
+  .day-header .dot{width:14px;height:14px;border-radius:50%;flex-shrink:0}
+  .day-header .info{flex:1}
+  .day-header .info h3{font-size:14px;font-weight:600}
+  .day-header .info p{font-size:11px;color:#888;margin-top:2px}
+  .day-header .arrow{color:#bbb;font-size:13px;transition:transform .2s}
+  .day.open .arrow{transform:rotate(90deg)}
+  .day-body{display:none;background:#fbfbfb;padding:6px 0}
+  .day.open .day-body{display:block}
+  .poi{padding:8px 18px 8px 42px;font-size:12.5px;cursor:pointer;display:flex;align-items:flex-start;gap:8px;border-left:3px solid transparent}
+  .poi:hover{background:#eef6ff;border-left-color:#1d4ed8}
+  .poi .icon{font-size:14px;line-height:18px}
+  .poi .text{flex:1;line-height:1.4}
+  .poi .text .name{font-weight:500;color:#222}
+  .poi .text .meta{color:#888;font-size:11px;margin-top:1px}
+  .poi .nav-btn{flex-shrink:0;font-size:10px;padding:2px 7px;background:#1d4ed8;color:#fff;border-radius:3px;text-decoration:none;align-self:center}
+  .poi .nav-btn:hover{background:#0ea5e9}
+  .footer{padding:14px 18px;font-size:11px;color:#999;text-align:center;background:#fff;border-top:1px solid #eee}
+  .info-window{font-size:13px;line-height:1.6;max-width:280px}
+  .info-window h4{font-size:14px;margin-bottom:6px;color:#1d4ed8}
+  .info-window .tip{background:#fff7e6;padding:6px 8px;border-radius:4px;color:#a85a00;font-size:12px;margin:6px 0}
+  .info-window .nav-link{display:inline-block;margin-top:6px;padding:5px 12px;background:#1d4ed8;color:#fff;text-decoration:none;border-radius:4px;font-size:12px}
+  .info-window .nav-link:hover{background:#0ea5e9}
+  @media (max-width:780px){
+    #app{flex-direction:column}
+    #sidebar{width:100%;height:42vh}
+    #map{height:58vh}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="sidebar">
+    <div class="header">
+      <h1>🚗 青甘大环线 · 西宁→敦煌</h1>
+      <p>5 月 11 日 · 5 天 · 问界 M7 增程版 · 约 1,770 km</p>
+    </div>
+    <div class="legend">
+      <span><i style="background:#ef4444"></i>Day1</span>
+      <span><i style="background:#f97316"></i>Day2</span>
+      <span><i style="background:#eab308"></i>Day3</span>
+      <span><i style="background:#22c55e"></i>Day4</span>
+      <span><i style="background:#3b82f6"></i>Day5</span>
+      <span>⛽加油 ⚡充电 🍜餐 🛏️宿</span>
+    </div>
+    <div id="day-list"></div>
+    <div class="footer">点击景点定位 · 点蓝色按钮一键导航 · 长按链接转发到手机</div>
+  </div>
+  <div id="map"></div>
+</div>
+
+<script>
+window._AMapSecurityConfig = { securityJsCode: "" };
+</script>
+<script src="https://webapi.amap.com/maps?v=2.0&key=2ec0ff94c0a7b6a13b0cd5497ff86b97&plugin=AMap.Driving,AMap.Scale,AMap.ToolBar"></script>
+<script>
+// ========== 数据 ==========
+const days = [
+  {
+    id:1, color:"#ef4444", title:"Day1 · 5/11 西宁→青海湖→茶卡→德令哈",
+    meta:"约 510km · 7h 驾驶 · 翻橡皮山垭口 3817m",
+    pois:[
+      {n:"🏠 西宁站",t:"start",lng:101.787742,lat:36.617144,desc:"出发点，建议早 7:00 出门，避开早高峰"},
+      {n:"⛽ 倒淌河中石化",t:"gas",lng:100.6111,lat:36.4583,desc:"出西宁 80km，第一个稳定补给"},
+      {n:"📷 青海湖二郎剑景区",t:"sight",lng:100.5006,lat:36.5687,desc:"门票 ¥90，建议环湖南线走 G109+G214"},
+      {n:"⛽ 黑马河中石油",t:"gas",lng:99.8350,lat:36.7400,desc:"环湖唯一稳定加油站，必加！"},
+      {n:"🍜 黑马河藏餐",t:"food",lng:99.8336,lat:36.7406,desc:"手抓羊肉+酥油茶，人均 60-80"},
+      {n:"⛰️ 橡皮山垭口 3817m",t:"pass",lng:99.4500,lat:36.7300,desc:"5 月可能积雪，慢行不超车"},
+      {n:"📷 茶卡盐湖景区",t:"sight",lng:99.0833,lat:36.7167,desc:"门票 ¥60+小火车 ¥50，下午光线最佳"},
+      {n:"⛽ 茶卡镇中石化",t:"gas",lng:99.0875,lat:36.7836,desc:"出茶卡前补给"},
+      {n:"⛽ 德令哈中石化",t:"gas",lng:97.3760,lat:37.3691,desc:"晚上必加满！明天进柴达木盆地"},
+      {n:"⚡ 小鹏超充·德令哈德瑞驿",t:"charge",lng:97.3691,lat:37.3705,desc:"180kW，1h 充满，推荐"},
+      {n:"⚡ 特来电·德令哈文化中心",t:"charge",lng:97.3650,lat:37.3692,desc:"备用充电站"},
+      {n:"🛏️ 德令哈住宿",t:"hotel",lng:97.3650,lat:37.3692,desc:"推荐：万豪/汉庭/全季"}
+    ]
+  },
+  {
+    id:2, color:"#f97316", title:"Day2 · 5/12 德令哈→察尔汗盐湖→大柴旦",
+    meta:"约 509km · 6.5h 驾驶 · 全天最累一天",
+    pois:[
+      {n:"🏠 德令哈出发",t:"start",lng:97.3650,lat:37.3692,desc:"建议早 7:30 出发"},
+      {n:"⛽ 怀头他拉中石化",t:"gas",lng:96.9000,lat:37.3500,desc:"德令哈出 50km"},
+      {n:"⛽ 格尔木盐桥中石油",t:"gas",lng:94.9072,lat:36.4108,desc:"去察尔汗前必补！"},
+      {n:"⚡ 国网·格尔木盐桥",t:"charge",lng:94.9100,lat:36.4150,desc:"快充，推荐顺路补 30 分钟"},
+      {n:"🍜 格尔木大盘鸡",t:"food",lng:94.9072,lat:36.4108,desc:"中途休整 + 换班 + 午餐"},
+      {n:"📷 察尔汗盐湖（万丈盐桥）",t:"sight",lng:95.2833,lat:36.8333,desc:"免费！32km 长盐桥极震撼"},
+      {n:"⛽ 大柴旦中石化",t:"gas",lng:95.3650,lat:37.8500,desc:"晚上务必加满！明天 340km 无补给"},
+      {n:"⚡ 星星充电·大柴旦希岸",t:"charge",lng:95.3691,lat:37.8512,desc:"住希岸/星程酒店送充电"},
+      {n:"⚡ 星星充电·大柴旦汉庭",t:"charge",lng:95.3680,lat:37.8505,desc:"汉庭酒店内充电桩"},
+      {n:"🛏️ 大柴旦住宿",t:"hotel",lng:95.3650,lat:37.8500,desc:"希岸/汉庭/光岳盛通（住带桩的）"}
+    ]
+  },
+  {
+    id:3, color:"#eab308", title:"Day3 · 5/13 大柴旦↔水上雅丹（一日往返）",
+    meta:"约 340km · 5h 驾驶 · 4h 游船拍照",
+    pois:[
+      {n:"🏠 大柴旦镇出发",t:"start",lng:95.3667,lat:37.8500,desc:"早 7:00 出，加满油 + 满电"},
+      {n:"📷 乌素特水上雅丹",t:"sight",lng:93.7649,lat:38.2589,desc:"门票 ¥60+游船 ¥100，全球唯一水中雅丹！搜索请用坐标"},
+      {n:"⚠️ 全程无加油/无充电",t:"warn",lng:94.5000,lat:38.0500,desc:"自带饮用水/干粮，景区简餐贵"},
+      {n:"🏠 返程大柴旦",t:"end",lng:95.3667,lat:37.8500,desc:"原路返回，傍晚到酒店休整"}
+    ]
+  },
+  {
+    id:4, color:"#22c55e", title:"Day4 · 5/14 大柴旦→W公路→黑独山→敦煌",
+    meta:"约 380km · 5.5h 驾驶 · 3h 拍照",
+    pois:[
+      {n:"🏠 大柴旦镇出发",t:"start",lng:95.3667,lat:37.8500,desc:"早 8:00 出发"},
+      {n:"📷 W 型公路网红点",t:"sight",lng:94.8500,lat:38.5500,desc:"G315 国道 K2810 附近，上观景平台拍，别中线停车！"},
+      {n:"📷 黑独山",t:"sight",lng:94.5234,lat:38.0712,desc:"火山黑石+雪山，搜索请用坐标 94.5234,38.0712"},
+      {n:"⛰️ 当金山垭口 3648m",t:"pass",lng:94.4250,lat:38.9450,desc:"分水岭，下垭口入甘肃省"},
+      {n:"⛽ 阿克塞中石化",t:"gas",lng:94.4090,lat:39.6347,desc:"翻当金山后必加！"},
+      {n:"🍜 阿克塞哈萨克烤肉",t:"food",lng:94.4090,lat:39.6347,desc:"特色烤肉+大盘鸡，人均 70"},
+      {n:"⛽ 敦煌阳关西路中石化",t:"gas",lng:94.6614,lat:40.1421,desc:"到敦煌后补给"},
+      {n:"⚡ 特来电·敦煌宝石花",t:"charge",lng:94.6700,lat:40.1450,desc:"60kW 快充，推荐"},
+      {n:"⚡ 特来电·敦煌宾馆",t:"charge",lng:94.6650,lat:40.1410,desc:"市中心，住宿就近"},
+      {n:"🛏️ 敦煌住宿",t:"hotel",lng:94.6614,lat:40.1421,desc:"敦煌山庄/华夏国际/丝路怡苑"}
+    ]
+  },
+  {
+    id:5, color:"#3b82f6", title:"Day5 · 5/15 莫高窟→鸣沙山→沙洲夜市",
+    meta:"约 35km · 1h 驾驶 · 8h 游玩 · 轻松日",
+    pois:[
+      {n:"🏠 敦煌酒店出发",t:"start",lng:94.6614,lat:40.1421,desc:"莫高窟数字展示中心 8:30 开门，建议 8:00 出发"},
+      {n:"📷 莫高窟数字展示中心",t:"sight",lng:94.7800,lat:40.0379,desc:"A 票 ¥238 / B 票 ¥100，必须提前网上预约"},
+      {n:"📷 莫高窟洞窟",t:"sight",lng:94.8094,lat:40.0354,desc:"看完数字电影坐摆渡车进入"},
+      {n:"📷 鸣沙山月牙泉景区",t:"sight",lng:94.6700,lat:40.0850,desc:"门票 ¥110，3 日内可重复入园，建议下午+傍晚"},
+      {n:"🍜 顺张驴肉黄面",t:"food",lng:94.6680,lat:40.1395,desc:"敦煌顶流，人均 50"},
+      {n:"🍜 达记酱驴肉",t:"food",lng:94.6675,lat:40.1392,desc:"老字号，必点酱驴肉"},
+      {n:"🛍️ 沙洲夜市",t:"sight",lng:94.6680,lat:40.1395,desc:"烤串+杏皮水+夜光杯，敦煌最热闹的夜"},
+      {n:"⚡ 特来电·敦煌宾馆",t:"charge",lng:94.6650,lat:40.1410,desc:"夜间慢充，明日回程"}
+    ]
+  }
+];
+
+// ========== 渲染地图 ==========
+const map = new AMap.Map("map",{
+  zoom:6, center:[97.5,38.5],
+  mapStyle:"amap://styles/whitesmoke", viewMode:"3D"
+});
+map.addControl(new AMap.Scale());
+map.addControl(new AMap.ToolBar({position:"RB"}));
+
+const iconColors = {
+  start:"#1d4ed8", end:"#1d4ed8", sight:null, gas:"#16a34a",
+  charge:"#0891b2", food:"#dc2626", hotel:"#7c3aed",
+  pass:"#92400e", warn:"#dc2626"
+};
+const iconText = {start:"起",end:"终",sight:"景",gas:"⛽",charge:"⚡",food:"🍜",hotel:"🛏",pass:"⛰",warn:"!"};
+
+const allMarkers = []; // for fitView
+
+// 高德导航 URI 生成器
+function navUri(lng,lat,name){
+  return `https://uri.amap.com/marker?position=${lng},${lat}&name=${encodeURIComponent(name)}&src=mypage&coordinate=gaode&callnative=1`;
+}
+
+days.forEach(day => {
+  // 渲染侧栏
+  const $list = document.getElementById("day-list");
+  const $day = document.createElement("div");
+  $day.className = "day";
+  $day.innerHTML = `
+    <div class="day-header">
+      <div class="dot" style="background:${day.color}"></div>
+      <div class="info"><h3>${day.title}</h3><p>${day.meta}</p></div>
+      <div class="arrow">▶</div>
+    </div>
+    <div class="day-body">
+      ${day.pois.map((p,i)=>`
+        <div class="poi" data-lng="${p.lng}" data-lat="${p.lat}" data-name="${p.n}" data-desc="${p.desc}" data-color="${day.color}">
+          <span class="icon">${p.n.split(" ")[0]}</span>
+          <div class="text">
+            <div class="name">${p.n.split(" ").slice(1).join(" ")}</div>
+            <div class="meta">${p.desc}</div>
+          </div>
+          <a class="nav-btn" href="${navUri(p.lng,p.lat,p.n)}" target="_blank" onclick="event.stopPropagation()">导航</a>
+        </div>
+      `).join("")}
+    </div>
+  `;
+  $list.appendChild($day);
+
+  // 渲染地图标记
+  day.pois.forEach((p,i) => {
+    const color = iconColors[p.t] || day.color;
+    const txt = iconText[p.t] || (i+1);
+    const isSight = p.t === "sight" || p.t === "start" || p.t === "end";
+    const size = isSight ? 28 : 20;
+    const fontSize = isSight ? 12 : 11;
+    const labelBg = isSight ? day.color : color;
+
+    const marker = new AMap.Marker({
+      position:[p.lng,p.lat],
+      content:`<div style="background:${labelBg};color:#fff;width:${size}px;height:${size}px;
+        border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:${fontSize}px;
+        border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.3);font-weight:bold;cursor:pointer">${txt}</div>`,
+      offset:new AMap.Pixel(-size/2,-size/2),
+      title:p.n,
+      zIndex: isSight ? 100 : 50
+    });
+    marker.setMap(map);
+    allMarkers.push(marker);
+
+    const info = new AMap.InfoWindow({
+      content:`<div class="info-window">
+        <h4>${p.n}</h4>
+        <div>${p.desc}</div>
+        <div class="tip">📍 经纬度：${p.lng}, ${p.lat}</div>
+        <a class="nav-link" href="${navUri(p.lng,p.lat,p.n)}" target="_blank">📲 高德一键导航</a>
+      </div>`,
+      offset:new AMap.Pixel(0,-size)
+    });
+    marker.on("click", () => info.open(map, marker.getPosition()));
+  });
+
+  // 画当日驾驶路线（只把"重要节点"串起来：start/sight/pass/end，不绕加油站）
+  const routePois = day.pois.filter(p => ["start","sight","pass","end"].includes(p.t));
+  if (routePois.length >= 2) {
+    const driving = new AMap.Driving({
+      map: null,  // 不让 plugin 自动渲染气泡
+      policy: AMap.DrivingPolicy.LEAST_TIME,
+      hideMarkers: true
+    });
+    const waypoints = routePois.slice(1,-1).map(p => new AMap.LngLat(p.lng,p.lat));
+    driving.search(
+      new AMap.LngLat(routePois[0].lng,routePois[0].lat),
+      new AMap.LngLat(routePois[routePois.length-1].lng,routePois[routePois.length-1].lat),
+      { waypoints },
+      (status,result) => {
+        if (status === "complete" && result.routes && result.routes[0]) {
+          const path = [];
+          result.routes[0].steps.forEach(s => s.path.forEach(pt => path.push([pt.lng,pt.lat])));
+          new AMap.Polyline({
+            path, strokeColor:day.color, strokeWeight:5, strokeOpacity:0.7, lineJoin:"round"
+          }).setMap(map);
+        } else {
+          // fallback 直线
+          new AMap.Polyline({
+            path: routePois.map(p=>[p.lng,p.lat]),
+            strokeColor:day.color, strokeWeight:4, strokeOpacity:0.5, strokeStyle:"dashed"
+          }).setMap(map);
+        }
+      }
+    );
+  }
+});
+
+// fitView
+setTimeout(()=>map.setFitView(allMarkers,false,[40,40,40,40]), 600);
+
+// 侧栏交互
+document.querySelectorAll(".day-header").forEach(h => {
+  h.addEventListener("click", e => h.parentElement.classList.toggle("open"));
+});
+document.querySelectorAll(".poi").forEach(p => {
+  p.addEventListener("click", e => {
+    if (e.target.classList.contains("nav-btn")) return;
+    const lng = parseFloat(p.dataset.lng), lat = parseFloat(p.dataset.lat);
+    map.setZoomAndCenter(13, [lng,lat]);
+  });
+});
+// 默认展开 Day1
+document.querySelector(".day").classList.add("open");
+</script>
+</body>
+</html>
